@@ -1,0 +1,28 @@
+import Foundation
+
+var clock = PlaybackClock()
+clock.tick(now: 10, playing: true, speed: 1)
+clock.tick(now: 10.05, playing: true, speed: 1)
+assert(abs(clock.elapsed - 0.05) < 0.0001)
+clock.tick(now: 20, playing: false, speed: 1)
+assert(abs(clock.elapsed - 0.05) < 0.0001)
+clock.tick(now: 20.05, playing: true, speed: 2)
+assert(abs(clock.elapsed - 0.15) < 0.0001)
+clock.tick(now: 100, playing: true, speed: 1)
+assert(abs(clock.elapsed - 0.25) < 0.0001, "Long stalls must not jump the simulation")
+clock.restart()
+assert(clock.elapsed == 0)
+clock.tick(now: 200, playing: true, speed: 3)
+assert(clock.elapsed == 0, "Restart must discard the previous wall clock")
+let settings = LatteSettings()
+let data = try JSONEncoder().encode(settings)
+let decoded = try JSONDecoder().decode(LatteSettings.self, from: data)
+assert(decoded == settings)
+print("PASS: playback, pause, speed changes, stall cap, restart and settings round-trip")
+
+clock.tick(now: 200.05, playing: true, speed: 1)
+let beforePause = clock.elapsed
+clock.synchronize(now: 300)
+clock.tick(now: 300.01, playing: true, speed: 1)
+assert(abs(clock.elapsed - beforePause - 0.01) < 0.0001, "Resume must not accumulate paused wall time")
+print("PASS: pause/resume synchronization")

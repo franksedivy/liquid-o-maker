@@ -1,0 +1,198 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct Uniforms {
+    float2 resolution;
+    float time, fill, milk, foam, motion, seed;
+};
+struct VertexOut { float4 position [[position]]; };
+vertex VertexOut latteVertex(uint id [[vertex_id]]) {
+    float2 p = float2((id << 1) & 2, id & 2);
+    return { float4(p * 2.0 - 1.0, 0, 1) };
+}
+float hash21(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+float noise(float2 p) {
+    float2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+    return mix(mix(hash21(i),hash21(i+float2(1,0)),f.x),mix(hash21(i+float2(0,1)),hash21(i+1),f.x),f.y);
+}
+float fbm(float2 p) {
+    float v=0, amplitude=0.5;
+    for(int i=0;i<5;i++) { v += amplitude*noise(p); p=float2(1.6*p.x-1.2*p.y,1.2*p.x+1.6*p.y)+3.7; amplitude*=0.5; }
+    return v;
+}
+
+fragment float4 latteFragment(VertexOut in [[stage_in]], constant Uniforms &u [[buffer(0)]], texture2d<float, access::sample> milkField [[texture(0)]]) {
+    float2 uv = in.position.xy/u.resolution;
+    float aspect=u.resolution.x/u.resolution.y;
+    float t=u.time;
+    float surface=1.0-u.fill + 0.009*sin(uv.x*6.0+0.4) +
+        0.006*u.motion*exp(-t/7.0)*sin(uv.x*10.0-t*0.8);
+    float depth=uv.y-surface;
+    float aa=1.5/u.resolution.y;
+    float3 background=float3(0.065,0.061,0.055) + 0.022*exp(-length((uv-float2(0.5,0.3))*2.0));
+    if(depth < -aa) return float4(background,1);
+
+    constexpr sampler milkSampler(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 liquidUV=float2(uv.x,clamp(depth/max(u.fill,0.01),0.0,1.0));
+    float concentration=milkField.sample(milkSampler,liquidUV).x;
+    float seed=u.seed*0.71;
+    float3 espresso=float3(0.29,0.13,0.052);
+    float3 caramel=float3(0.67,0.40,0.19);
+    float3 milk=float3(0.97,0.86,0.65);
+    float3 body=mix(espresso,caramel,smoothstep(0.0,0.42,concentration));
+    body=mix(body,milk,smoothstep(0.28,0.85,concentration));
+    body*=1.0-0.13*smoothstep(0.1,0.9,depth);
+    // Soft glass-like illumination; restrained enough to keep milk strands readable.
+    body+=0.075*exp(-pow((uv.x-0.10)/0.036,2.0)) + 0.023*exp(-pow((uv.x-0.88)/0.014,2.0));
+    body*=0.90+0.10*sin(uv.x*3.14159);
+
+    float thickness=u.foam*0.073;
+    float foamBottom=thickness+(noise(float2(uv.x*14,u.seed))*0.007+0.002*sin(uv.x*29))*u.foam;
+    float foamMask=(1.0-smoothstep(foamBottom-aa,foamBottom+aa,depth))*step(0.001,u.foam);
+    float foamDepth=clamp(depth/max(foamBottom,0.001),0.0,1.0);
+    // A creamy upper skin transitions into wetter, amber microfoam at its base.
+    float3 foamColor=mix(float3(0.99,0.94,0.80),float3(0.76,0.51,0.27),pow(foamDepth,1.5)*0.68);
+    foamColor+=(noise(float2(uv.x*55,depth*130)+seed)-0.5)*0.028;
+    if(foamMask>0.0) {
+        for(int layer=0;layer<3;layer++) {
+            float scale=layer==0 ? 390.0 : (layer==1 ? 170.0 : 66.0);
+            float2 q=float2(uv.x*aspect,depth)*scale;
+            float2 cell=floor(q), local=fract(q);
+            float shade=0, highlight=0;
+            float pixel=max(scale/u.resolution.y,0.02);
+            for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
+                float2 neighbor=float2(x,y), id=cell+neighbor;
+                float h=hash21(id+u.seed+float(layer)*10.0);
+                float2 c=neighbor+float2(0.1+0.8*h,0.1+0.8*hash21(id+19.0));
+                float radius=layer==0 ? 0.16+h*0.28 : 0.10+h*h*0.29;
+                float2 offset=local-c;
+                float d=length(offset);
+                float enabled=layer==0 ? 1.0 : (layer==1 ? step(0.24,h) : step(0.88,h));
+                enabled*=smoothstep(0.05,0.30,foamDepth);
+                float interior=1.0-smoothstep(radius-pixel,radius+pixel,d);
+                float rim=exp(-pow((d-radius)/max(pixel,0.045),2.0));
+                float light=dot(offset/max(d,0.001),normalize(float2(-0.6,-0.8)));
+                shade=max(shade,enabled*(interior*0.24+rim*(0.5-0.3*light)));
+                highlight=max(highlight,enabled*rim*max(light,0.0));
+            }
+            float strength=layer==0 ? 0.035 : (layer==1 ? 0.10 : 0.20);
+            foamColor-=shade*strength;
+            foamColor+=highlight*strength*0.9;
+        }
+    }
+    // Contact shade and a few soft draining streaks connect foam to the coffee.
+    float contact=exp(-pow((depth-foamBottom)/0.004,2.0))*step(0.001,u.foam);
+    body*=1.0-contact*0.12;
+    float drainage=pow(noise(float2(uv.x*110,seed)),8.0)*exp(-max(depth-foamBottom,0.0)*30.0);
+    body+=float3(0.10,0.075,0.035)*drainage*u.foam;
+    float3 color=mix(body,foamColor,foamMask);
+    color+=float3(0.18,0.13,0.07)*exp(-pow(depth/0.0025,2.0));
+    color=mix(background,color,smoothstep(-aa,aa,depth));
+    return float4(color,1);
+}
+
+// Staggered-grid incompressible flow. Velocities are in grid cells / second.
+struct FluidParameters { float dt, time, motion, seed, milk; };
+constexpr sampler fluidSampler(coord::normalized, address::clamp_to_edge, filter::linear);
+float2 flowAt(texture2d<float, access::sample> v, float2 p) {
+    float2 size=float2(v.get_width(),v.get_height());
+    return float2(v.sample(fluidSampler,(p-float2(0.5,0))/size).x,
+                  v.sample(fluidSampler,(p-float2(0,0.5))/size).y);
+}
+// A finite feed into the top mixing layer, tapering off after four seconds.
+float pourEnvelope(float time) {
+    return smoothstep(0.0,0.25,time)*(1.0-smoothstep(3.5,4.5,time));
+}
+kernel void fluidInitialize(texture2d<float,access::write> velocity [[texture(0)]],
+                            texture2d<float,access::write> dye [[texture(1)]],
+                            texture2d<float,access::write> pressure [[texture(2)]],
+                            constant FluidParameters &u [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    uint n=velocity.get_width();
+    if(id.x<n && id.y<n) {
+        // Espresso is initially still; no pre-seeded vortices anywhere in the glass.
+        velocity.write(float4(0),id);
+        pressure.write(float4(0),id);
+    }
+    if(id.x>=dye.get_width() || id.y>=dye.get_height()) return;
+    float2 p=(float2(id)+0.5)/float2(dye.get_width(),dye.get_height());
+    // First contact: a thin bright milk layer above espresso. Small interface
+    // irregularities break symmetry; plumes subsequently emerge from the solver.
+    float interfaceDepth=0.09+0.05*u.milk;
+    interfaceDepth+=0.005*sin(p.x*47.0+u.seed)+0.004*(noise(float2(p.x*25,u.seed))-0.5);
+    float concentration=0.97*(1.0-smoothstep(interfaceDepth-0.009,interfaceDepth+0.009,p.y));
+    dye.write(float4(concentration),id);
+}
+kernel void fluidAdvectVelocity(texture2d<float,access::sample> input [[texture(0)]],
+                                texture2d<float,access::write> output [[texture(1)]],
+                                texture2d<float,access::sample> dye [[texture(2)]],
+                                constant FluidParameters &u [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    uint n=input.get_width(); if(any(id>=n)) return;
+    float2 px=float2(id)+float2(1,0.5), py=float2(id)+float2(0.5,1);
+    float2 bx=px-u.dt*flowAt(input,px-u.dt*0.5*flowAt(input,px));
+    float2 by=py-u.dt*flowAt(input,py-u.dt*0.5*flowAt(input,py));
+    float2 v=float2(flowAt(input,bx).x,flowAt(input,by).y);
+    float concentration=dye.sample(fluidSampler,py/float(n)).x;
+    float2 uv=py/float(n);
+    // Relative density drives milk down and displaced espresso back up.
+    // This is a tunable Boussinesq-style approximation, not measured beverage data.
+    v.y+=concentration*float(n)*0.22*u.dt;
+    float pour=pourEnvelope(u.time);
+    float jetX=0.47+0.012*sin(u.time*2.4+u.seed);
+    float jet=exp(-pow((uv.x-jetX)/0.065,2.0)-pow((uv.y-0.055)/0.085,2.0));
+    v.y+=jet*float(n)*(0.2+u.motion*0.8)*pour*u.dt;
+    float2 center=input.read(id).xy;
+    float2 lap=input.read(uint2(max(int(id.x)-1,0),id.y)).xy+input.read(uint2(min(id.x+1,n-1),id.y)).xy+
+               input.read(uint2(id.x,max(int(id.y)-1,0))).xy+input.read(uint2(id.x,min(id.y+1,n-1))).xy-4.0*center;
+    v=(v+lap*0.20*u.dt)*exp(-0.35*u.dt);
+    if(id.x==n-1) v.x=0; if(id.y==n-1) v.y=0;
+    output.write(float4(v,0,0),id);
+}
+kernel void fluidDivergence(texture2d<float,access::read> velocity [[texture(0)]],
+                            texture2d<float,access::write> divergence [[texture(1)]], uint2 id [[thread_position_in_grid]]) {
+    uint n=velocity.get_width(); if(any(id>=n)) return;
+    float2 v=velocity.read(id).xy;
+    float left=id.x>0 ? velocity.read(id-uint2(1,0)).x : 0;
+    float top=id.y>0 ? velocity.read(id-uint2(0,1)).y : 0;
+    divergence.write(float4(v.x-left+v.y-top),id);
+}
+kernel void fluidPressure(texture2d<float,access::read> input [[texture(0)]],
+                          texture2d<float,access::read> divergence [[texture(1)]],
+                          texture2d<float,access::write> output [[texture(2)]], uint2 id [[thread_position_in_grid]]) {
+    uint n=input.get_width(); if(any(id>=n)) return;
+    float l=input.read(uint2(max(int(id.x)-1,0),id.y)).x;
+    float r=input.read(uint2(min(id.x+1,n-1),id.y)).x;
+    float t=input.read(uint2(id.x,max(int(id.y)-1,0))).x;
+    float b=input.read(uint2(id.x,min(id.y+1,n-1))).x;
+    output.write(float4((l+r+t+b-divergence.read(id).x)*0.25),id);
+}
+kernel void fluidProject(texture2d<float,access::read> input [[texture(0)]],
+                         texture2d<float,access::read> pressure [[texture(1)]],
+                         texture2d<float,access::write> output [[texture(2)]], uint2 id [[thread_position_in_grid]]) {
+    uint n=input.get_width(); if(any(id>=n)) return;
+    float p=pressure.read(id).x;
+    float2 gradient=float2(pressure.read(uint2(min(id.x+1,n-1),id.y)).x-p,
+                           pressure.read(uint2(id.x,min(id.y+1,n-1))).x-p);
+    float2 v=input.read(id).xy-gradient;
+    if(id.x==n-1) v.x=0; if(id.y==n-1) v.y=0;
+    output.write(float4(v,0,0),id);
+}
+kernel void fluidAdvectMilk(texture2d<float,access::sample> input [[texture(0)]],
+                            texture2d<float,access::sample> velocity [[texture(1)]],
+                            texture2d<float,access::write> output [[texture(2)]],
+                            constant FluidParameters &u [[buffer(0)]], uint2 id [[thread_position_in_grid]]) {
+    uint n=input.get_width(); if(any(id>=n)) return;
+    float vn=float(velocity.get_width());
+    float2 uv=(float2(id)+0.5)/float(n), p=uv*vn;
+    float2 back=p-u.dt*flowAt(velocity,p-0.5*u.dt*flowAt(velocity,p));
+    float2 sampleUV=back/vn;
+    float value=input.sample(fluidSampler,sampleUV).x;
+    float2 h=float2(1.0/float(n),0);
+    float neighbors=input.sample(fluidSampler,sampleUV+h).x+input.sample(fluidSampler,sampleUV-h).x+
+                    input.sample(fluidSampler,sampleUV+h.yx).x+input.sample(fluidSampler,sampleUV-h.yx).x;
+    value+=u.dt*0.25*(neighbors-4.0*value);
+    // Feed the top layer; elsewhere, concentration changes only by transport/diffusion.
+    float feedBand=1.0-smoothstep(0.022,0.045,uv.y);
+    float feedRate=(1.5+u.milk*5.0)*pourEnvelope(u.time)*feedBand;
+    value=mix(value,0.98,1.0-exp(-feedRate*u.dt));
+    output.write(float4(clamp(value,0.0,1.0)),id);
+}

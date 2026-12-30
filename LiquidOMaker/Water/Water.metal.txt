@@ -1,0 +1,51 @@
+#include <metal_stdlib>
+using namespace metal;
+struct WaterUniforms { float2 resolution; float radius; float particles; };
+struct ParticleVertex { float4 position [[position]]; float2 local; };
+float2 glassSize(float2 resolution) {
+    float height=min(resolution.y*0.84,resolution.x*1.20);
+    return float2(height*8.0/12.0,height);
+}
+float2 toScreen(float2 p, float2 resolution) {
+    float2 size=glassSize(resolution);
+    float2 origin=(resolution-size)*0.5;
+    return origin+float2(p.x/8.0,1.0-p.y/12.0)*size;
+}
+vertex ParticleVertex waterParticle(uint vertexID [[vertex_id]], uint instance [[instance_id]],
+                                    const device float2 *positions [[buffer(0)]], constant WaterUniforms &u [[buffer(1)]]) {
+    const float2 corners[6]={float2(-1,-1),float2(1,-1),float2(-1,1),float2(-1,1),float2(1,-1),float2(1,1)};
+    float2 local=corners[vertexID];
+    float scale=glassSize(u.resolution).x/8.0;
+    float support=u.particles>0.5 ? u.radius*0.78 : u.radius*2.5;
+    float2 pixel=toScreen(positions[instance],u.resolution)+local*support*scale;
+    return {float4(pixel/u.resolution*float2(2,-2)+float2(-1,1),0,1),local};
+}
+fragment float4 waterDensity(ParticleVertex in [[stage_in]], constant WaterUniforms &u [[buffer(1)]]) {
+    float d=length(in.local);
+    if(d>1) discard_fragment();
+    float value=u.particles>0.5 ? 1.0-smoothstep(0.88,1.0,d) : exp(-4.0*d*d);
+    return float4(value);
+}
+struct ScreenVertex { float4 position [[position]]; };
+vertex ScreenVertex waterScreen(uint id [[vertex_id]]) {
+    float2 p=float2((id<<1)&2,id&2);
+    return {float4(p*2-1,0,1)};
+}
+fragment float4 waterComposite(ScreenVertex in [[stage_in]], texture2d<float> density [[texture(0)]], constant WaterUniforms &u [[buffer(0)]]) {
+    constexpr sampler s(coord::normalized,address::clamp_to_edge,filter::linear);
+    float2 pixel=in.position.xy;
+    float2 size=glassSize(u.resolution), origin=(u.resolution-size)*0.5;
+    float2 glass=(pixel-origin)/size;
+    float field=density.sample(s,pixel/u.resolution).r;
+    float threshold=u.particles>0.5 ? 0.5 : 1.0;
+    float coverage=smoothstep(threshold-0.075,threshold+0.075,field);
+    float3 background=float3(0.055,0.068,0.079);
+    bool inside=all(glass>=0.0)&&all(glass<=1.0);
+    float3 color=inside ? mix(background,float3(0.25,0.57,0.72),coverage) : background;
+    // Plain outline: open at the top, with no reflections, shading or refraction.
+    float border=min(abs(pixel.x-origin.x),abs(pixel.x-origin.x-size.x));
+    bool wall=glass.y>=0 && glass.y<=1 && border<1.5;
+    bool floor=glass.x>=0 && glass.x<=1 && abs(pixel.y-origin.y-size.y)<1.5;
+    if(wall||floor) color=float3(0.53,0.58,0.61);
+    return float4(color,1);
+}

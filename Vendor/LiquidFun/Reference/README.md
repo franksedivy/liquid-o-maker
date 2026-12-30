@@ -1,0 +1,1 @@
+Upstream Wave Machine fixture and browser testbed sources, unmodified, from the LiquidFun revision recorded in ../PROVENANCE.md. WaveMachine.h is compiled through a minimal native testbed adapter for regression comparison. The JavaScript files are reference evidence, not app runtime dependencies.
