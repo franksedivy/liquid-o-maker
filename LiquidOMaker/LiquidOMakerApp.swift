@@ -19,7 +19,6 @@ struct LiquidOMakerApp: App {
             PhonePreview(studio: studio)
         }
         .defaultSize(width: 560, height: 690)
-        .windowStyle(.hiddenTitleBar)
         .defaultPosition(.trailing)
         .restorationBehavior(.disabled)
     }

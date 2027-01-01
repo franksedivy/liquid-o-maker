@@ -54,11 +54,7 @@ struct PhonePreview: View {
             }.controlSize(.small)
         }
         .padding(16)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Label(studio.phone.rawValue, systemImage: "iphone").labelStyle(.titleAndIcon)
-            }
-        }
+        .navigationTitle(studio.phone.rawValue)
     }
 }
 
