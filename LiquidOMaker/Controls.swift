@@ -47,11 +47,11 @@ struct Controls: View {
                         .padding(.vertical, 4)
                         fraction("Fill", $studio.fill)
                         if studio.renderer == .static {
-                            Button("New Wave") { studio.seed &+= 1 }
+                            Button("New Wave") { studio.newWave() }
                         }
                     }
                     Text(studio.renderer == .static
-                         ? "Static keeps its shape as the phone turns. Choose New Wave to change the surface."
+                         ? "Changing the fill creates a new wave. Choose New Wave to keep the same fill."
                          : "Turn the phone with Roll. At full pitch the water keeps its last reliable angle.")
                         .foregroundStyle(.secondary)
                 case .phone:

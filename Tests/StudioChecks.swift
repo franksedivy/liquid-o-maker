@@ -26,6 +26,27 @@ struct StudioChecks {
         precondition(adjust(0.5, -100, false, false) == 0)
         precondition(adjust(0.5, 100, false, false) == 1)
 
+        // GIVEN Static with a known wave
+        // WHEN slider and wheel changes include a repeated value
+        // THEN only changes advance the wave and New Wave preserves fill
+        studio.renderer = .static
+        studio.fill = 0.6
+        precondition(studio.seed == 1)
+        studio.fill = 0.6
+        precondition(studio.seed == 1)
+        studio.fill = adjust(studio.fill, -1, false, false)
+        precondition(studio.seed == 2)
+        let previousFill = studio.fill
+        studio.newWave()
+        precondition(studio.seed == 3 && studio.fill == previousFill)
+
+        // GIVEN Spring is selected
+        // WHEN changing fill
+        // THEN Static retains its variation
+        studio.renderer = .spring
+        studio.fill = 0.4
+        precondition(studio.seed == 3)
+
         // GIVEN a stationary scroll view covering the preview
         // WHEN the drawn phone rotates clockwise
         // THEN the active region follows the phone and excludes the background
@@ -47,7 +68,7 @@ struct StudioChecks {
         studio.phone = .air
         studio.renderer = .static
         studio.paused = true
-        studio.seed = 8
+        studio.newWave()
         studio.fill = 1
         studio.reset()
         precondition(studio.phone == .air && studio.renderer == .static)
