@@ -38,10 +38,13 @@ struct Controls: View {
                     }
                 case .simulation:
                     Section("Surface") {
-                        Picker("Renderer", selection: $studio.renderer) {
-                            Text("Static").tag(LiquidSurfaceRenderer.static)
-                            Text("Spring").tag(LiquidSurfaceRenderer.spring)
+                        HStack(alignment: .top) {
+                            Text("Renderer")
+                            Spacer()
+                            rendererOption("Static", .static)
+                            rendererOption("Spring", .spring)
                         }
+                        .padding(.vertical, 4)
                         fraction("Fill", $studio.fill)
                         if studio.renderer == .static {
                             Button("New Wave") { studio.seed &+= 1 }
@@ -79,10 +82,70 @@ struct Controls: View {
         .frame(minWidth: 640, minHeight: 380)
     }
 
+    private func rendererOption(_ title: String, _ renderer: LiquidSurfaceRenderer) -> some View {
+        let selected = studio.renderer == renderer
+        let frame = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        return Button {
+            studio.renderer = renderer
+        } label: {
+            VStack(spacing: 7) {
+                RendererIcon(spring: renderer == .spring)
+                    .frame(width: 72, height: 46)
+                    .clipShape(frame)
+                    .overlay(frame.strokeBorder(.black.opacity(0.12)))
+                    .padding(3)
+                    .overlay {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(Color.accentColor, lineWidth: 3)
+                        }
+                    }
+                Text(title)
+                    .font(.callout)
+                    .fontWeight(selected ? .semibold : .regular)
+                    .foregroundStyle(selected ? .primary : .secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     private func fraction(_ label: String, _ value: Binding<Double>) -> some View {
         HStack {
             Slider(value: value, in: 0...1, step: 0.01) { Text(label) }
             Text(value.wrappedValue, format: .percent).monospacedDigit().frame(width: 50)
+        }
+    }
+}
+
+/// Fixed illustrations keep the picker independent of the preview's animation clock.
+private struct RendererIcon: View {
+    let spring: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let bottom = CGPoint(x: 0, y: size.height)
+            let horizon = CGPoint(x: 0, y: size.height * 0.5)
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+                Gradient(colors: [.white, .cyan.opacity(0.4)]), startPoint: .zero, endPoint: bottom))
+            var line = Path()
+            if spring {
+                line.move(to: CGPoint(x: 0, y: 27))
+                line.addCurve(to: CGPoint(x: 72, y: 12),
+                              control1: CGPoint(x: 30, y: 43), control2: CGPoint(x: 40, y: 3))
+            } else {
+                line.move(to: horizon)
+                line.addLine(to: CGPoint(x: size.width, y: horizon.y))
+            }
+            var water = line
+            water.addLine(to: CGPoint(x: size.width, y: size.height))
+            water.addLine(to: bottom)
+            water.closeSubpath()
+            context.fill(water, with: .linearGradient(Gradient(colors: [.cyan, .blue, .indigo]),
+                         startPoint: CGPoint(x: 0, y: 13), endPoint: bottom))
+            context.stroke(line, with: .color(.white), lineWidth: 1.5)
         }
     }
 }
