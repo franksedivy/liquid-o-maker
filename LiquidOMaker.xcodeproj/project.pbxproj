@@ -1,0 +1,210 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 71;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A36100000000000000000017 /* LiquidOSurface in Frameworks */ = {isa = PBXBuildFile; productRef = A36100000000000000000016 /* LiquidOSurface */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A36100000000000000000008 /* LiquidOMaker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = LiquidOMaker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A36100000000000000000007 /* LiquidOMaker */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = LiquidOMaker; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A36100000000000000000015 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A36100000000000000000017 /* LiquidOSurface in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A36100000000000000000003 = {
+			isa = PBXGroup;
+			children = (
+				A36100000000000000000007 /* LiquidOMaker */,
+				A36100000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A36100000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A36100000000000000000008 /* LiquidOMaker.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A36100000000000000000006 /* LiquidOMaker */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A36100000000000000000009 /* Build configuration list for PBXNativeTarget "LiquidOMaker" */;
+			buildPhases = (
+				A36100000000000000000010 /* Sources */,
+				A36100000000000000000015 /* Frameworks */,
+				A36100000000000000000018 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A36100000000000000000007 /* LiquidOMaker */,
+			);
+			name = LiquidOMaker;
+			packageProductDependencies = (
+				A36100000000000000000016 /* LiquidOSurface */,
+			);
+			productName = LiquidOMaker;
+			productReference = A36100000000000000000008 /* LiquidOMaker.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A36100000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+			};
+			buildConfigurationList = A36100000000000000000002 /* Build configuration list for PBXProject "LiquidOMaker" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A36100000000000000000003;
+			packageReferences = (
+				A36100000000000000000004 /* XCLocalSwiftPackageReference "../liquid-o" */,
+			);
+			productRefGroup = A36100000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A36100000000000000000006 /* LiquidOMaker */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A36100000000000000000018 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A36100000000000000000010 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A36100000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A36100000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A36100000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Liquid O Maker";
+				PRODUCT_BUNDLE_IDENTIFIER = com.franksedivy.LiquidOMaker;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		A36100000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Liquid O Maker";
+				PRODUCT_BUNDLE_IDENTIFIER = com.franksedivy.LiquidOMaker;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A36100000000000000000002 /* Build configuration list for PBXProject "LiquidOMaker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A36100000000000000000011 /* Debug */,
+				A36100000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A36100000000000000000009 /* Build configuration list for PBXNativeTarget "LiquidOMaker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A36100000000000000000013 /* Debug */,
+				A36100000000000000000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A36100000000000000000004 /* XCLocalSwiftPackageReference "../liquid-o" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../liquid-o";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A36100000000000000000016 /* LiquidOSurface */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A36100000000000000000004 /* XCLocalSwiftPackageReference "../liquid-o" */;
+			productName = LiquidOSurface;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A36100000000000000000001 /* Project object */;
+}

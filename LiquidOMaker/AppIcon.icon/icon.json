@@ -1,0 +1,11 @@
+{
+  "fill": { "solid": "extended-srgb:0.00000,0.44000,0.85000,1.00000" },
+  "groups": [{
+    "name": "Liquid O Maker",
+    "layers": [{ "name": "Blueprint", "image-name": "Blueprint.png", "glass": false }],
+    "specular": false,
+    "shadow": { "kind": "neutral", "opacity": 0 },
+    "translucency": { "enabled": false, "value": 0 }
+  }],
+  "supported-platforms": { "squares": "shared" }
+}
