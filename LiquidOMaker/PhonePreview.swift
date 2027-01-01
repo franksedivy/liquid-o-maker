@@ -18,13 +18,18 @@ struct PhonePreview: View {
                     .background(LinearGradient(colors: [Color(red: 0.53, green: 0.78, blue: 0.92),
                                                         Color(red: 0.87, green: 0.94, blue: 0.98)],
                                                startPoint: .top, endPoint: .bottom))
-                    .overlay(FillWheel(fill: $studio.fill))
                     .frame(width: model.width * scale, height: model.height * scale)
                     .clipShape(shape)
                     .overlay(shape.stroke(.black.opacity(0.85), lineWidth: 6))
                     .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                     .rotationEffect(.degrees(studio.roll))
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                    // AppKit can abort while measuring a rotated NSView. Only rotate the drawing.
+                    .overlay {
+                        FillWheel(fill: $studio.fill,
+                                  phone: CGSize(width: model.width * scale, height: model.height * scale),
+                                  corner: model.corner * scale, roll: studio.roll)
+                    }
             }
             .padding(12)
             .frame(minWidth: 460, minHeight: 320)
